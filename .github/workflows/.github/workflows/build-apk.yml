@@ -1,4 +1,4 @@
-name:Build and Upload Android APK
+name: Build and Upload Android APK
 ​on:
 push:
 branches: [ main, master ]
