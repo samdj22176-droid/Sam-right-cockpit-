@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Ride Cockpit</title>
+<link rel="preconnect" href="https://unpkg.com"><link rel="preconnect" href="https://tile.openstreetmap.org">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#020914;--panel:#061a2d;--panel2:#071f37;--cyan:#00d9ff;--blue:#087cff;--green:#00f45d;--yellow:#ffd21a;--red:#ff294c;--muted:#8ca8bd;--line:#087aa2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 55% 45%,#09223a 0,#020914 70%);color:#f5fbff;font-family:Arial,Helvetica,sans-serif;min-height:100vh}
+button,input,select{font:inherit}button{cursor:pointer;color:inherit}
+.top{height:92px;display:flex;align-items:center;gap:20px;padding:10px 22px;background:linear-gradient(100deg,#061526,#020711);border-bottom:2px solid #087ca9;box-shadow:0 5px 25px #00bfff22}
+.hamb{font-size:35px;background:none;border:0;color:#d8f5ff}.brand{min-width:330px}.brand strong{font-size:34px;font-style:italic;letter-spacing:-1.4px}.brand strong span{color:var(--cyan)}.tag{color:#ffe400;font-weight:bold;font-style:italic;text-align:center;margin-top:2px}
+.status{border:1px solid #10bfe9;border-radius:22px;padding:10px 18px;min-width:190px;background:#06182a;box-shadow:inset 0 0 14px #008cff22}.status b{display:block;font-size:15px}.ok{color:var(--green);font-weight:bold}.datebox{margin-left:auto;text-align:center;white-space:nowrap}.datebox strong{display:block;font-size:29px}.gear{font-size:32px;background:none;border:0}
+.shell{display:grid;grid-template-columns:108px 1fr;gap:10px;padding:8px;max-width:1800px;margin:auto}
+.sidebar{display:flex;flex-direction:column;gap:9px}.nav{height:98px;border:1px solid #07577b;border-radius:18px;background:linear-gradient(145deg,#081b31,#020a16);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-weight:bold;box-shadow:inset 0 0 12px #0b6b9b33}.nav .ico{font-size:31px}.nav.active{border:2px solid #00cfff;background:linear-gradient(145deg,#064c9a,#03152b);box-shadow:0 0 18px #008dff99}.nav:hover{border-color:var(--cyan)}
+.main{min-width:0;display:grid;grid-template-columns:minmax(330px, .78fr) minmax(400px,1.55fr) minmax(240px,.55fr);grid-template-rows:320px auto auto auto;gap:10px}
+.speedpanel,.mapwrap,.metric,.music,.actionbar,.bottom,.subpanel{border:1px solid #0785b7;border-radius:25px;background:linear-gradient(145deg,#071d34,#020a16);box-shadow:inset 0 0 18px #007bb733,0 0 9px #00aaff22;overflow:hidden}
+.speedpanel{position:relative;display:flex;align-items:center;justify-content:center;grid-column:1;grid-row:1}
+.gauge{width:min(92%,310px);aspect-ratio:1;border-radius:50%;border:13px solid #073c63;outline:5px solid #00bfff;box-shadow:0 0 20px #00bfff,inset 0 0 25px #00aaff;background:radial-gradient(circle,#06172b 0 52%,#020914 53%);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.gauge:before{content:"";position:absolute;inset:-10px;border-radius:50%;border:8px solid transparent;border-top-color:#00dfff;border-right-color:#ff294c;transform:rotate(-35deg)}
+.tick{position:absolute;font-size:15px;font-weight:bold;color:#e5f7ff}.t0{bottom:45px;left:64px}.t20{top:115px;left:35px}.t40{top:45px;left:72px}.t60{top:24px}.t80{top:45px;right:72px}.t100{top:115px;right:30px}.t120{bottom:45px;right:54px}
+.speed{font-size:78px;font-weight:800;line-height:1}.unit{color:var(--cyan);font-size:26px;font-weight:bold}.eco{margin-top:10px;color:var(--green);border:2px solid #00b84a;border-radius:22px;padding:4px 18px;font-weight:bold;background:#00351e}
+.mapwrap{grid-column:2/4;grid-row:1;position:relative}.maphead{position:absolute;z-index:500;right:12px;top:10px;background:#001522dd;border:1px solid var(--cyan);border-radius:14px;padding:8px 13px;color:var(--cyan);font-weight:bold}#map{height:100%;width:100%;background:#09243b}.turn{position:absolute;z-index:500;left:14px;top:12px;background:#004b1fef;border:2px solid #00f45d;border-radius:25px;padding:14px 22px;box-shadow:0 0 20px #00f45d66;min-width:250px}.turn .arrow{font-size:35px;color:var(--green);float:left;margin-right:15px}.turn b{font-size:24px}.turn small{display:block;font-size:17px;margin-top:5px}.maptools{position:absolute;z-index:500;right:15px;bottom:15px;display:grid;gap:7px}.maptools button{width:48px;height:45px;border:1px solid #00bfff;border-radius:12px;background:#041629eF;font-size:25px}
+.metrics{grid-column:1/3;display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:6px;background:#031222;border:1px solid #087aa2;border-radius:24px}.metric{padding:12px 13px;display:flex;align-items:center;gap:12px;border-radius:14px}.metric .mi{font-size:36px;color:var(--yellow)}.metric label{display:block;color:#67edff;font-weight:bold;font-size:15px;margin-bottom:6px}.metric strong{font-size:26px;white-space:nowrap}.music{grid-column:3;grid-row:2/4;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.music .note{font-size:45px;color:#d000ff}.music .track{font-size:20px;font-weight:bold;margin:5px}.music .controls{display:flex;gap:13px;margin-top:14px}.circle{width:53px;height:53px;border:2px solid #a8c9df;border-radius:50%;background:#071629;font-size:23px}.submetrics{grid-column:1/3;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.submetrics .metric{justify-content:center}.fuel-edit{display:flex;gap:5px;align-items:center}.fuel-edit input{width:68px;min-width:0;background:#071c31;color:white;border:1px solid #138bb4;border-radius:7px;padding:5px}.fuel-edit button{background:#064a70;border:1px solid #00cfff;border-radius:7px;padding:5px 8px}.submetrics strong{font-size:25px}.actionbar{grid-column:1/3;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px;align-items:center}.bigbtn{border-radius:30px;padding:14px 8px;font-size:22px;font-weight:bold;background:linear-gradient(#073b2a,#001b14);border:3px solid #00f45d;box-shadow:0 0 13px #00e65a77}.bigbtn.stop{background:linear-gradient(#680b1b,#25020a);border-color:#ff294c;box-shadow:0 0 13px #ff294c77}.trip-switch{min-height:72px;border-radius:24px;border:3px solid #00f45d;background:linear-gradient(145deg,#064b2d,#00180f);font-size:23px;font-weight:800;box-shadow:0 0 16px #00f45d66}.trip-switch.off{border-color:#ff3155;background:linear-gradient(145deg,#591122,#1b050b);box-shadow:0 0 14px #ff315566}.trip-state{font-size:13px;color:#9bb9cb;text-align:center;padding:4px}.bigbtn.pause{background:linear-gradient(#26384b,#071321);border-color:#9db9d0}.phoneactions{grid-column:3;grid-row:4;display:flex;justify-content:space-around;align-items:center;border:1px solid #087aa2;border-radius:22px;background:#031222;padding:8px}.quick{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:bold}.quick i{font-style:normal;width:55px;height:55px;border:3px solid var(--green);color:var(--green);border-radius:50%;display:grid;place-items:center;font-size:26px}.quick:nth-child(2) i{border-color:#ff2d80;color:#ff2d80}.quick:nth-child(3) i{border-color:#00dfff;color:#00dfff}.bottom{grid-column:1/4;display:grid;grid-template-columns:1.1fr 1.4fr .7fr 1fr;align-items:center;padding:10px 18px;gap:12px;border-radius:20px}.bottom span{display:flex;align-items:center;gap:10px;font-size:18px}.bottom b{color:var(--green)}.battery{height:15px;border:2px solid #6c8294;border-radius:20px;overflow:hidden;width:100px}.battery em{display:block;background:var(--green);width:65%;height:100%}
+.content{display:none;grid-column:1/4;grid-row:1/5;min-height:560px;padding:24px}.content.show{display:block}.content h2{color:var(--cyan)}.formrow{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}.formrow input,.formrow select{background:#071c31;color:white;border:1px solid #138bb4;padding:12px;border-radius:10px}.panelgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.subpanel{padding:18px}.subpanel strong{font-size:24px;color:var(--cyan)}.muted{color:var(--muted)}.hidden{display:none!important}.leaflet-control-attribution{font-size:9px!important}
+@media(max-width:1050px){.main{grid-template-columns:1fr 1.5fr;grid-template-rows:290px auto auto auto auto}.speedpanel{grid-column:1;grid-row:1}.mapwrap{grid-column:2;grid-row:1}.music{grid-column:1/3;grid-row:auto;min-height:125px;flex-direction:row;gap:18px}.metrics,.submetrics,.actionbar{grid-column:1/3}.phoneactions{grid-column:1/3;grid-row:auto}.bottom{grid-column:1/3}.status:nth-of-type(3){display:none}}
+@media(max-width:700px){.top{height:auto;flex-wrap:wrap;padding:8px}.brand{min-width:0;flex:1}.brand strong{font-size:22px}.tag{font-size:11px}.status{display:none}.datebox strong{font-size:19px}.shell{display:block;padding:5px}.sidebar{flex-direction:row;overflow:auto;margin-bottom:7px}.nav{min-width:68px;height:61px;font-size:10px;border-radius:10px}.nav .ico{font-size:20px}.main{display:flex;flex-direction:column}.speedpanel{height:280px}.mapwrap{height:300px}.gauge{width:245px}.metrics{grid-template-columns:repeat(2,1fr)}.metric{padding:9px}.metric strong{font-size:20px}.metric .mi{font-size:27px}.submetrics{grid-template-columns:1fr}.actionbar{grid-template-columns:1fr}.bigbtn{font-size:18px}.music{min-height:130px}.bottom{grid-template-columns:1fr 1fr}.bottom span{font-size:13px}.content{min-height:500px;padding:14px}.turn{min-width:0;padding:8px 12px}.turn b{font-size:18px}.turn small{font-size:13px}}
+
+/* Reference-photo cockpit layout: one-screen, wide desktop dashboard */
+@media(min-width:1051px){
+ .top{height:104px;padding:10px 22px;gap:18px}
+ .shell{height:calc(100vh - 104px);max-width:none;padding:8px;grid-template-columns:108px minmax(0,1fr);gap:10px}
+ .sidebar{height:100%;justify-content:space-between;gap:7px}
+ .nav{height:calc((100% - 35px)/6);min-height:72px}
+ .main{height:100%;grid-template-columns:minmax(330px,.78fr) minmax(400px,1.55fr) minmax(245px,.55fr);grid-template-rows:minmax(270px,1fr) minmax(90px,.34fr) minmax(80px,.28fr) minmax(95px,.34fr) minmax(60px,.22fr);gap:9px}
+ .speedpanel{grid-column:1;grid-row:1}
+ .mapwrap{grid-column:2/4;grid-row:1}
+ .metrics{grid-column:1/3;grid-row:2}
+ .music{grid-column:3;grid-row:2/4}
+ .submetrics{grid-column:1/3;grid-row:3}
+ .actionbar{grid-column:1/3;grid-row:4}
+ .phoneactions{grid-column:3;grid-row:4}
+ .bottom{grid-column:1/4;grid-row:5}
+ .metric{padding:9px 10px;gap:9px}
+ .metric label{font-size:clamp(12px,1vw,16px)}
+ .metric strong{font-size:clamp(18px,1.8vw,27px)}
+ .metric .mi{font-size:clamp(25px,2.4vw,37px)}
+ .bigbtn{font-size:clamp(17px,1.8vw,24px)}
+ .turn{left:14px;top:12px}
+}
+@media(min-width:1051px) and (max-height:760px){
+ .top{height:82px}.shell{height:calc(100vh - 82px)}
+ .main{grid-template-rows:minmax(230px,1fr) minmax(78px,.34fr) minmax(70px,.28fr) minmax(82px,.34fr) minmax(48px,.22fr)}
+ .nav{min-height:60px}.gauge{width:min(85%,270px)}
+}
+</style></head>
+<body>
+<header class="top">
+<button class="hamb" id="menuBtn">☰</button><div class="brand"><strong>Smart Ride <span>Cockpit</span></strong><div class="tag">Ride Smart... Spend Smart...</div></div>
+<div class="status">◉ &nbsp; Honda RoadSync <b class="ok" id="roadStatus">Browser mode</b></div><div class="status">▣ &nbsp; Helmet <b class="ok" id="helmetStatus">Not connected</b></div>
+<div class="datebox"><span id="dateText">Today</span><strong id="clock">--:--</strong></div><button class="gear" data-page="settings">⚙</button>
+</header>
+<div class="shell">
+<aside class="sidebar">
+<button class="nav active" data-page="dashboard"><span class="ico">⌂</span>Dashboard</button>
+<button class="nav" data-page="reports"><span class="ico">▥</span>Reports</button>
+<button class="nav" data-page="mapview"><span class="ico">📍</span>Map View</button>
+<button class="nav" data-page="vehicles"><span class="ico">🚘</span>Vehicles</button>
+<button class="nav" data-page="settings"><span class="ico">⚙</span>Settings</button>
+<button class="nav" data-page="about"><span class="ico">ⓘ</span>About</button>
+</aside>
+<main class="main" id="dashboard">
+<section class="speedpanel"><div class="gauge"><span class="tick t0">0</span><span class="tick t20">20</span><span class="tick t40">40</span><span class="tick t60">60</span><span class="tick t80">80</span><span class="tick t100">100</span><span class="tick t120">120</span><div class="speed" id="speed">0</div><div class="unit">km/h</div><div class="eco">🌿 ECO</div></div></section>
+<section class="mapwrap"><div id="map"></div><div class="maphead">MAP VIEW</div><div class="turn"><span class="arrow">↱</span><b id="turnDistance">Ready to ride</b><small id="turnText">Search a destination below</small></div><div class="maptools"><button id="zoomIn">+</button><button id="zoomOut">−</button><button id="locate">◎</button></div></section>
+<section class="metrics">
+<div class="metric"><span class="mi">🛣</span><div><label>TRIP DISTANCE</label><strong id="distance">0.0 km</strong></div></div>
+<div class="metric"><span class="mi">⛽</span><div><label>FUEL CONSUMED</label><strong id="fuel">0.00 L</strong></div></div>
+<div class="metric"><span class="mi">₹</span><div><label>FUEL COST</label><strong id="cost">₹0.00</strong></div></div>
+<div class="metric"><span class="mi">⛽</span><div><label>AVG. MILEAGE</label><strong id="mileageDisplay">27 km/L</strong></div></div>
+</section>
+<section class="music"><span class="note">♫</span><div><div class="muted">Playing...</div><div class="track" id="trackName">No audio selected</div><input id="audioFile" type="file" accept="audio/*" hidden><audio id="audio"></audio></div><div class="controls"><button class="circle" id="prevTrack">|◀</button><button class="circle" id="playMusic">▶</button><button class="circle" id="nextTrack">▶|</button></div></section>
+<section class="submetrics">
+<div class="metric"><span class="mi">◷</span><div><label>TRAVEL TIME</label><strong id="travelTime">00:00:00</strong></div></div>
+<div class="metric"><span class="mi">⛽</span><div><label>PETROL PRICE (EDIT)</label><div class="fuel-edit"><span>₹</span><input id="quickPetrol" type="number" min="1" step=".01" value="111" aria-label="Petrol price per litre"><span>/L</span><button id="quickSavePrice">Save</button></div></div></div>
+<div class="metric"><span class="mi">▮</span><div><label>TODAY'S EXPENSE</label><strong id="todayCost">₹0.00</strong></div></div>
+</section>
+<section class="actionbar"><button class="trip-switch" id="startTripBtn">▶ START TRIP</button><button class="trip-switch off" id="stopTripBtn">■ STOP TRIP</button><div class="trip-state" id="tripState">Trip is OFF · Fuel meter is paused</div><button class="bigbtn pause" id="resetCurrent">↺ RESET TRIP</button></section>
+<section class="phoneactions"><button class="quick" id="callBtn"><i>☎</i>Call</button><button class="quick" id="dialBtn"><i>⌕</i>Dial</button><button class="quick" id="musicBtn"><i>♫</i>Music</button><button class="quick" id="msgBtn"><i>•••</i>Messages</button></section>
+<section class="bottom"><span>▮▮▮ GPS Signal: <b id="gpsState">Tap Locate to allow GPS</b></span><span>⛽ Est. Range: <b id="range">— km</b><div class="battery"><em></em></div></span><span>☀ <b id="weather">Weather unavailable</b></span><span>📍 <b id="place">Location not shared</b></span></section>
+<section class="content" id="reports"><h2>Ride Reports & Expense Summary</h2><p class="muted">Trip information is saved locally in this browser on this device.</p><div class="panelgrid"><div class="subpanel">Current trip fuel charge<strong id="rCurrentCost">₹0.00</strong></div><div class="subpanel">Total distance<strong id="rDistance">0 km</strong></div><div class="subpanel">Fuel used<strong id="rFuel">0 L</strong></div><div class="subpanel">Fuel expense<strong id="rCost">₹0</strong></div><div class="subpanel">Journey time<strong id="rTime">00:00:00</strong></div></div><h3>Saved journeys</h3><div id="tripHistory" class="panelgrid"><p class="muted">No completed journeys yet.</p></div><div class="formrow"><button class="bigbtn" id="exportCsv">Export CSV Report</button><button class="bigbtn pause" id="resetTrip">Reset Trip Data</button></div></section>
+<section class="content" id="mapview"><h2>Map & Navigation</h2><p class="muted">Use the map to view your GPS position. Destination routing uses the public OSRM demo service and requires internet.</p><div class="formrow"><input id="destination" placeholder="Enter destination (e.g. Thane Station)" style="flex:1;min-width:210px"><button class="bigbtn" id="routeBtn">Find Route</button><button class="bigbtn pause" id="clearRoute">Clear Route</button></div><div class="formrow"><button class="bigbtn" id="shareLocation">Share my location</button></div><p id="routeInfo" class="muted">No route calculated.</p></section>
+<section class="content" id="vehicles"><h2>Vehicle Settings</h2><div class="panelgrid"><div class="subpanel"><h3>Current Vehicle</h3><strong id="vehicleName">Honda CB350 DLX Pro</strong><p class="muted">Edit vehicle and fuel assumptions below.</p></div><div class="subpanel"><h3>Fuel configuration</h3><div class="formrow"><label>Petrol ₹/L <input id="petrolInput" type="number" min="0" step=".01" value="111"></label></div><div class="formrow"><label>Mileage km/L <input id="mileageInput" type="number" min="1" step=".1" value="27"></label></div><button class="bigbtn" id="saveVehicle">Save Vehicle Settings</button></div></div></section>
+<section class="content" id="settings"><h2>Application Settings</h2><div class="panelgrid"><div class="subpanel"><h3>GPS & permissions</h3><p class="muted">Allow location access to display your live position and calculate distance.</p><button class="bigbtn" id="gpsStart">Enable GPS</button></div><div class="subpanel"><h3>Bluetooth / helmet</h3><p class="muted">Web Bluetooth is supported only in selected browsers and devices, generally over HTTPS.</p><button class="bigbtn pause" id="bluetoothBtn">Connect Bluetooth device</button></div><div class="subpanel"><h3>Appearance</h3><p class="muted">Dashboard theme: Neon Night</p><button class="bigbtn pause" id="fullscreenBtn">Toggle Full Screen</button></div></div></section>
+<section class="content" id="about"><h2>About Smart Ride Cockpit</h2><p>Smart Ride Cockpit is a browser-based riding dashboard for trip distance, fuel cost, mileage, navigation and ride reporting.</p><p class="muted">Speed and GPS distance are derived from device location when permission is granted. Fuel use is an estimate based on GPS distance ÷ your configured mileage; it is not measured from the motorcycle tank or ECU. GPS errors can affect distance and cost. This is not a certified vehicle speedometer. Do not operate the dashboard while riding; set up navigation before moving and obey local traffic laws.</p></section>
+</main>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+let mileage=27,petrol=111,distance=0,fuel=0,cost=0,seconds=0,running=false,lastPos=null,watchId=null,routeLine=null,marker=null,trail=null,tripHistory=[],lastFixAt=0,lastSpeedPoint=null;
+let map;
+function initMap(){if(!window.L){$('gpsState').textContent='Map library unavailable';return}
+ map=L.map('map',{zoomControl:false}).setView([19.2183,72.9781],15);
+ L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'}).addTo(map);
+ L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,opacity:.85,attribution:'Labels © Esri'}).addTo(map);
+ marker=L.circleMarker([19.2183,72.9781],{radius:8,color:'#fff',weight:2,fillColor:'#007dff',fillOpacity:1}).addTo(map);trail=L.polyline([],{color:'#087cff',weight:5,opacity:.9}).addTo(map);
+}
+function fmtTime(s){let h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return [h,m,x].map(v=>String(v).padStart(2,'0')).join(':')}
+function render(){ $('distance').textContent=distance.toFixed(1)+' km';$('fuel').textContent=fuel.toFixed(2)+' L';$('cost').textContent='₹'+cost.toFixed(2);$('todayCost').textContent='₹'+cost.toFixed(2);$('travelTime').textContent=fmtTime(seconds);$('priceDisplay').textContent='₹'+petrol+'/L';$('mileageDisplay').textContent=mileage+' km/L';$('range').textContent=Math.max(0,Math.round(10*mileage))+' km';$('rDistance').textContent=distance.toFixed(1)+' km';$('rFuel').textContent=fuel.toFixed(2)+' L';$('rCost').textContent='₹'+cost.toFixed(2);$('rCurrentCost').textContent='₹'+cost.toFixed(2);$('rTime').textContent=fmtTime(seconds);$('quickPetrol').value=petrol;$('startTripBtn').disabled=running;$('stopTripBtn').disabled=!running;$('startTripBtn').style.opacity=running?'.45':'1';$('stopTripBtn').style.opacity=running?'1':'.45';$('tripState').textContent=running?'TRIP ON · Fuel calculation active':'Trip is OFF · Fuel meter is paused';renderHistory()}
+function save(){localStorage.setItem('smartRideData',JSON.stringify({mileage,petrol,distance,fuel,cost,seconds,vehicle:$('vehicleName').textContent,tripHistory,running}))}
+function load(){try{let d=JSON.parse(localStorage.getItem('smartRideData')||'{}');mileage=d.mileage||27;petrol=d.petrol||111;distance=d.distance||0;fuel=d.fuel||0;cost=d.cost||0;seconds=d.seconds||0;tripHistory=Array.isArray(d.tripHistory)?d.tripHistory:[];running=false;if(d.vehicle)$('vehicleName').textContent=d.vehicle;$('mileageInput').value=mileage;$('petrolInput').value=petrol;render()}catch(e){}}
+setInterval(()=>{let d=new Date();$('clock').textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});$('dateText').textContent=d.toLocaleDateString([],{weekday:'short',day:'2-digit',month:'short',year:'numeric'})},1000);
+setInterval(()=>{if(running){seconds++;render();save()}},1000);
+function startGPS(){
+ if(!window.isSecureContext){$('gpsState').textContent='HTTPS required';alert('GPS needs a secure HTTPS website. Please open the hosted HTTPS link in Chrome.');return}
+ if(!navigator.geolocation){$('gpsState').textContent='Not supported';alert('This browser does not support GPS location.');return}
+ if(watchId!==null){$('gpsState').textContent='Waiting for GPS…';return}
+ $('gpsState').textContent='Requesting permission…';
+ watchId=navigator.geolocation.watchPosition(pos=>{let p=pos.coords,lat=p.latitude,lon=p.longitude,spd=p.speed==null?0:p.speed*3.6;if((!p.speed||!Number.isFinite(spd))&&lastSpeedPoint){let dt=(Date.now()-lastSpeedPoint.t)/1000;if(dt>0){let km=haversine(lastSpeedPoint.lat,lastSpeedPoint.lon,lat,lon);spd=(km*3600/dt)}}if(p.accuracy<=60){lastSpeedPoint={lat,lon,t:Date.now()}}$('speed').textContent=Math.max(0,Math.min(250,Math.round(spd)));$('gpsState').textContent='Strong';$('place').textContent=lat.toFixed(5)+', '+lon.toFixed(5);
+ if(map){marker.setLatLng([lat,lon]);if(running)map.panTo([lat,lon],{animate:true});if(p.accuracy<=35&&running){trail.addLatLng([lat,lon]);}}
+ if(lastPos&&running&&p.accuracy<=35){let d=haversine(lastPos.lat,lastPos.lon,lat,lon);let elapsed=(Date.now()-lastFixAt)/1000;let implied=elapsed>0?d*3600/elapsed:0;
+ if(d>=0.004&&d<=0.35&&implied<=160){distance+=d;fuel=distance/mileage;cost=fuel*petrol;render();save();}}
+ if(p.accuracy<=35){lastPos={lat,lon};lastFixAt=Date.now()}
+ },err=>{
+   watchId=null;
+   let message=err.code===1?'Location permission denied. In Chrome tap the lock/site icon → Permissions → Location → Allow, then reload.':err.code===2?'Phone location is unavailable. Turn on Android Location and try outdoors.':err.code===3?'GPS request timed out. Move outdoors and tap Locate / Start Trip again.':'GPS error: '+err.message;
+   $('gpsState').textContent=err.code===1?'Permission denied':err.code===2?'Location unavailable':'GPS timeout';
+   $('place').textContent='Location not available';
+   alert(message);
+ },{enableHighAccuracy:true,maximumAge:1000,timeout:30000});
+}
+function haversine(a,b,c,d){const R=6371,rad=x=>x*Math.PI/180,dl=rad(c-a),dn=rad(d-b);return 2*R*Math.asin(Math.sqrt(Math.sin(dl/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(dn/2)**2))}
+function setRun(v){running=v;$('resume').textContent=v?'▶ Journey Running':'▶ Resume Journey';if(v)startGPS();save()}
+function startTrip(){if(running)return;distance=0;fuel=0;cost=0;seconds=0;lastPos=null;lastFixAt=0;if(trail)trail.setLatLngs([]);running=true;render();startGPS();save()}
+function stopTrip(){if(!running)return;running=false;const item={date:new Date().toLocaleString(),distance:+distance.toFixed(2),fuel:+fuel.toFixed(3),cost:+cost.toFixed(2),time:fmtTime(seconds),mileage,petrol};tripHistory.unshift(item);tripHistory=tripHistory.slice(0,50);render();save();alert('Trip stopped. Fuel used: '+item.fuel.toFixed(2)+' L · Fuel charge: ₹'+item.cost.toFixed(2));}
+$('startTripBtn').onclick=()=>startTrip();$('stopTripBtn').onclick=()=>stopTrip();
+$('resetCurrent').onclick=()=>{if(confirm('Reset current trip distance, fuel and timer?')){running=false;distance=fuel=cost=seconds=0;lastPos=null;if(trail)trail.setLatLngs([]);render();save()}};
+function renderHistory(){let box=$('tripHistory');if(!box)return;box.innerHTML=tripHistory.length?tripHistory.map((t,i)=>`<div class="subpanel"><b>Journey ${tripHistory.length-i}</b><p class="muted">${t.date}</p><strong>₹${Number(t.cost).toFixed(2)}</strong><p>${t.distance} km · ${t.fuel} L · ${t.time}</p></div>`).join(''):'<p class="muted">No completed journeys yet.</p>'}
+
+$('zoomIn').onclick=()=>map&&map.zoomIn();$('zoomOut').onclick=()=>map&&map.zoomOut();$('locate').onclick=()=>startGPS();
+$('gpsStart').onclick=startGPS;
+document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{let page=b.dataset.page;document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.page===page));document.querySelectorAll('.content').forEach(x=>x.classList.remove('show'));$('dashboard').querySelectorAll(':scope > section').forEach(x=>x.classList.add('hidden'));if(page==='dashboard'){$('dashboard').querySelectorAll(':scope > section').forEach(x=>x.classList.remove('hidden'))}else{$(page).classList.add('show')}if(page==='mapview'&&map)setTimeout(()=>map.invalidateSize(),100)});
+$('quickSavePrice').onclick=()=>{let p=Number($('quickPetrol').value);if(!(p>0)){alert('Enter a valid petrol price per litre.');return}petrol=p;fuel=distance/mileage;cost=fuel*petrol;render();save();alert('Petrol price updated. Current trip fuel charge recalculated.')};
+$('saveVehicle').onclick=()=>{let p=Number($('petrolInput').value),m=Number($('mileageInput').value);if(!(p>0&&m>0)){alert('Enter valid positive petrol price and mileage.');return}petrol=p;mileage=m;fuel=distance/mileage;cost=fuel*petrol;render();save();alert('Vehicle settings saved. Current trip fuel charge recalculated.')};
+$('resetTrip').onclick=()=>{if(confirm('Reset all locally saved trip data?')){distance=fuel=cost=seconds=0;render();save()}};
+$('exportCsv').onclick=()=>{let rows=[['Metric','Value'],['Trip distance km',distance.toFixed(2)],['Fuel consumed L',fuel.toFixed(2)],['Fuel cost INR',cost.toFixed(2)],['Average mileage km/L',mileage],['Petrol price INR/L',petrol],['Travel time',fmtTime(seconds)],...tripHistory.flatMap((t,i)=>[['Journey '+(i+1)+' date',t.date],['Journey '+(i+1)+' distance km',t.distance],['Journey '+(i+1)+' fuel L',t.fuel],['Journey '+(i+1)+' fuel cost INR',t.cost]])];let blob=new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='smart-ride-report.csv';a.click();URL.revokeObjectURL(a.href)};
+$('musicBtn').onclick=()=>$('audioFile').click();$('audioFile').onchange=e=>{let f=e.target.files[0];if(f){$('audio').src=URL.createObjectURL(f);$('trackName').textContent=f.name;$('audio').play();$('playMusic').textContent='Ⅱ'}};
+$('playMusic').onclick=()=>{let a=$('audio');if(!a.src){$('audioFile').click();return}if(a.paused){a.play();$('playMusic').textContent='Ⅱ'}else{a.pause();$('playMusic').textContent='▶'}};
+$('prevTrack').onclick=()=>{$('audio').currentTime=0};$('nextTrack').onclick=()=>{$('audio').currentTime=$('audio').duration||0};
+$('callBtn').onclick=()=>{let n=prompt('Enter phone number to call:');if(n)location.href='tel:'+n.replace(/[^+0-9]/g,'')};
+$('dialBtn').onclick=()=>{let n=prompt('Enter phone number:');if(n)location.href='tel:'+n.replace(/[^+0-9]/g,'')};
+$('msgBtn').onclick=()=>{let n=prompt('Enter phone number for SMS:');if(n)location.href='sms:'+n.replace(/[^+0-9]/g,'')};
+let btDevice=null;
+$('bluetoothBtn').onclick=async()=>{if(!navigator.bluetooth){alert('Web Bluetooth is not available here. Use a supported Chromium browser on Android/desktop over HTTPS.');return}
+ try{btDevice=await navigator.bluetooth.requestDevice({acceptAllDevices:true});btDevice.addEventListener('gattserverdisconnected',()=>{$('helmetStatus').textContent='Disconnected';$('helmetStatus').className='';$('roadStatus').textContent='Not connected'});if(!btDevice.gatt)throw Error('This device does not expose a Bluetooth GATT connection.');await btDevice.gatt.connect();$('helmetStatus').textContent='Connected: '+(btDevice.name||'Bluetooth device');$('helmetStatus').className='ok';$('roadStatus').textContent='Bluetooth linked';alert('Bluetooth GATT connection established with '+(btDevice.name||'device')+'. This does not automatically enable helmet audio or Honda RoadSync controls; the accessory must expose a compatible service/API.')}
+ catch(e){$('helmetStatus').textContent='Not connected';if(e.name!=='NotFoundError')alert('Bluetooth connection failed: '+e.message)}};
+$('fullscreenBtn').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()};
+$('shareLocation').onclick=()=>{if(!navigator.geolocation)return alert('GPS not supported');navigator.geolocation.getCurrentPosition(p=>{let u='https://maps.google.com/?q='+p.coords.latitude+','+p.coords.longitude;if(navigator.share)navigator.share({title:'My ride location',url:u});else prompt('Copy location link:',u)},e=>{alert(e.code===1?'Location permission denied. Allow Location for this site in Chrome settings.':e.message)})};
+$('routeBtn').onclick=async()=>{let dest=$('destination').value.trim();if(!dest)return alert('Enter a destination.');if(!lastPos){startGPS();return alert('Waiting for GPS location. Please try again in a moment.')}try{$('routeInfo').textContent='Finding destination…';let g=await fetch('https://nominatim.openstreetmap.org/search?format=json&q='+encodeURIComponent(dest));let places=await g.json();if(!places.length)throw Error('Destination not found');let p=places[0],url=`https://router.project-osrm.org/route/v1/driving/${lastPos.lon},${lastPos.lat};${p.lon},${p.lat}?overview=full&geometries=geojson`;let rr=await fetch(url),data=await rr.json();if(!data.routes?.length)throw Error('No route found');if(routeLine)map.removeLayer(routeLine);routeLine=L.geoJSON(data.routes[0].geometry,{style:{color:'#087cff',weight:6}}).addTo(map);map.fitBounds(routeLine.getBounds(),{padding:[25,25]});let km=data.routes[0].distance/1000,min=data.routes[0].duration/60;$('routeInfo').textContent=`Route: ${km.toFixed(1)} km · estimated ${Math.round(min)} min (traffic not included).`;$('turnDistance').textContent=km.toFixed(1)+' km';$('turnText').textContent='Route to '+dest}catch(e){$('routeInfo').textContent='Routing unavailable: '+e.message;alert(e.message)}};
+$('clearRoute').onclick=()=>{if(routeLine){map.removeLayer(routeLine);routeLine=null}$('routeInfo').textContent='Route cleared.';$('turnDistance').textContent='Ready to ride';$('turnText').textContent='Search a destination below'};
+$('menuBtn').onclick=()=>document.querySelector('.sidebar').classList.toggle('hidden');
+initMap();load();
+if(!window.isSecureContext && location.protocol!=='file:'){$('gpsState').textContent='HTTPS required'}
+if(location.protocol==='file:'){$('gpsState').textContent='Open via HTTPS for GPS';}
+
+})();
+</script></body></html>
